@@ -1,5 +1,5 @@
 # CFFF-helper
-CFFF Handbook for green hands
+CFFF Handbook for green hand
 
 1  Workbuddy设置CFFF新手指南
 
