@@ -14,13 +14,14 @@
 | Endpoint / URL | `http://console.cfff.fudan.edu.cn/token/v1` | 见下方"关键坑①"，两种模式填法不同 |
 | API Key | `sk-` 开头的密钥 | 在平台控制台获取，**不要发到聊天、群或截图里** |
 | 协议 (api) | `openai-completions` | 该端点只走 chat/completions，选这个 |
+| 输入选项（maxInputTokens） | **128k（131072）** | 下拉选 **128k**；决定上下文窗口，选小了长对话会被截断或报 token 超限（见坑③） |
 | 支持图片 | 按需勾选 | 纯文本部署的模型**不要勾**（发图会一直转圈不报错） |
 
 3. 点 **测试连接** → 通过后保存。模型会出现在对话顶部模型选择器的 **Custom** 分区，选中即可用。
 
 > 提示：在界面添加/修改模型后如果没生效，**重启一次 WorkBuddy** 再测试。
 
-## 二、两个关键坑（高频失败原因）
+## 二、三个关键坑（高频失败原因）
 
 ### 坑①：URL 填法和"自定义协议"开关是绑定的
 
@@ -43,6 +44,16 @@ WorkBuddy 的逻辑：开了"自定义协议（Custom Protocol）"就**原样使
 curl -H "Authorization: Bearer 你的sk密钥" http://console.cfff.fudan.edu.cn/token/v1/models
 ```
 
+### 坑③：输入选项要选 128k，否则长对话直接超限
+
+自定义模型里有个 **输入选项（maxInputTokens / 最大输入 token）**，必须选 **128k（131072）**。该端点上下文上限约 128k（实测平台报 `132096`），选小了长对话 input + 预留输出会顶爆上限。
+
+- 现象：长对话进行到一定程度报 `litellm.BadRequestError: Requested token count exceeds the model's maximum context length` —— 例如"输入 35862 + 输出预留 128000 = 163862 > 132096"。
+- 修法：
+  1. 输入选项固定选 **128k（131072）**，别留默认小值（如 8192 / 4096）。
+  2. 若仍超限，说明是 **输出预留（`max_tokens`）过大** 叠加所致——把 `max_tokens` 从 128000 调小到实际需要（如 16000～32000），给输入留空间。
+- 注意：**输入上限选 128k** 和 **输出 `max_tokens` 别顶满 128k** 是两回事，前者要选满、后者要留余量，别混淆。
+
 ## 三、故障速查表
 
 | 报错 | 原因 | 修法 |
@@ -50,6 +61,7 @@ curl -H "Authorization: Bearer 你的sk密钥" http://console.cfff.fudan.edu.cn/
 | 404 Not Found | URL 路径和协议模式搭配错误（见坑①） | 改 URL 或关掉自定义协议 |
 | 403 key_model_access_denied | 模型名写错（见坑②），**不是** key 的问题 | 按 /models 列表改正 Model ID |
 | 400 + reasoning 相关 | 传了服务端不认的推理档位（如 `high`/`max`） | 该平台只认 `xhigh` / `medium` / `low` |
+| 400 `BadRequestError` token 超限 | 输入选项没选 128k，或 `max_tokens` 顶满 128k（见坑③） | 输入选项选 **128k（131072）**；`max_tokens` 调小留余量 |
 | 503 No available prefill workers | **平台端**推理节点故障，与你的配置无关 | 等一会再试；持续失败联系平台管理员 |
 | 发图后一直转圈不报错 | 该模型部署是纯文本，不处理图片（请求挂死） | 取消该模型的"支持图片"勾选，改发给支持视觉的模型 |
 
