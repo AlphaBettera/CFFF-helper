@@ -38,7 +38,8 @@
 3. 进入 **「模型 / Models」** 设置页。
 4. 找到 **API Key（API 密钥）** 一栏，把第 1 步复制的 Key 粘贴进去。
 5. 如果页面有 **接口地址 / Base URL / 服务地址** 一栏，填入 cfff 发的说明里给的地址（形如 `https://cfff.xxx.edu.cn/v1`）；没有该栏就说明用的官方地址，跳过。
-6. 点 **保存**。设置保存后 DSH 会自动重载，无需重启。
+6. ⚠️ **关键设置：上下文长度（Context Length）** — 找到 **上下文长度** 或 **最大 Token 数** 一栏，**设为 128K（131072）**。cfff 校内网的接口要求必须设置 128K 上下文，否则调用会报错。
+7. 点 **保存**。设置保存后 DSH 会自动重载，无需重启。
 
 ### 方式 B：命令行（备用）
 
@@ -56,7 +57,7 @@ DEEPSEEK_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxx
 
 保存关闭，然后**重启 DeepSeek Harness** 让它读进新凭据。
 
-检查点：设置页里 Key 一栏已显示（通常是打码的 `sk-****`）→ 进入第 3 步。
+检查点：设置页里 Key 一栏已显示（通常是打码的 `sk-****`），且上下文长度已设为 **128K** → 进入第 3 步。
 
 ---
 
@@ -82,6 +83,7 @@ DEEPSEEK_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxx
 | `429 Too Many Requests` | 触发限流 | 等几秒再试；长期出现联系管理员提额 |
 | 模型一直转圈无响应 | Base URL 填错（少了 `/v1` 等） | 按 cfff 说明核对接口地址，注意结尾路径 |
 | 改了 `.env` 但没生效 | DSH 需要重启才重读凭据 | 完全退出 DSH 再打开 |
+| 大量请求失败 / 报上下文相关错误 | **上下文长度（Context Length）未设为 128K** | DSH 设置 → 模型 → 找到上下文长度，改成 128K（131072）后保存 |
 
 ---
 
@@ -97,7 +99,7 @@ DEEPSEEK_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxx
 
 ```
 ① 连校园网 → ② cfff 页面建 Key 并复制
-③ DSH 设置 → 模型 → 粘贴 API Key（+Base URL）→ 保存
+③ DSH 设置 → 模型 → 粘贴 API Key（+Base URL）→ **上下文长度设为 128K** → 保存
 ④ 发一句话测试 → 有回复即成功
 ⑤ 失败查第 4 步速查表
 ```
